@@ -52,20 +52,46 @@ paths:
         '400': {$ref: '#/components/responses/ValidationError'}
         '401': {description: Invalid credentials}
         '503': {description: Database unavailable}
-  /api/v1/auth/password:
+  /api/v1/auth/refresh:
+    post:
+      tags: [Core API]
+      summary: Rotate a refresh token
+      responses:
+        '200': {description: New access and refresh tokens}
+        '401': {description: Invalid or reused refresh token}
+  /api/v1/auth/logout:
+    post:
+      tags: [Core API]
+      summary: Revoke the presented refresh token
+      responses:
+        '204': {description: Session revoked}
+  /api/v1/auth/mfa/challenge:
     post:
       tags: [Core API]
       security: [{bearerAuth: []}]
-      summary: Change the authenticated user's password
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/PasswordChangeRequest'}
+      summary: Create a synthetic MFA challenge
       responses:
-        '204': {description: Password changed}
-        '400': {$ref: '#/components/responses/ValidationError'}
-        '401': {description: Invalid access token or current password}
+        '201': {description: Challenge created}
+  /api/v1/auth/mfa/verify:
+    post:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: Verify a synthetic MFA challenge
+      responses:
+        '200': {description: Synthetic challenge verified}
+        '401': {description: Challenge invalid or already consumed}
+  /api/v1/auth/password/recovery:
+    post:
+      tags: [Core API]
+      summary: Request a synthetic password reset
+      responses:
+        '200': {description: Enumeration-safe recovery response}
+  /api/v1/auth/password/recovery/confirm:
+    post:
+      tags: [Core API]
+      summary: Confirm a password reset token
+      responses:
+        '204': {description: Password reset}
   /api/v1/me:
     get:
       tags: [Core API]
@@ -214,6 +240,50 @@ paths:
         '200': {description: Customer risk summary}
         '401': {description: Missing or invalid internal service secret}
         '422': {description: Pydantic validation error}
+  /api/v1/auth/password:
+    post:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: Change the authenticated user's password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: {type: string}
+                newPassword: {type: string, minLength: 8}
+      responses:
+        '204': {description: Password changed}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {description: Invalid current password or access token}
+  /api/v1/webhooks/payment-provider:
+    post:
+      tags: [Integrations]
+      summary: Receive a raw-body HMAC-signed mock provider event
+      parameters:
+        - in: header
+          name: X-Fincore-Signature
+          required: true
+          schema: {type: string}
+        - in: header
+          name: X-Event-ID
+          required: false
+          schema: {type: string}
+      responses:
+        '202': {description: Event received}
+        '200': {description: Duplicate event acknowledged}
+        '400': {description: Missing event ID}
+        '401': {description: Invalid HMAC signature}
+  /api/v1/workers/process:
+    post:
+      tags: [Integrations]
+      security: [{bearerAuth: []}]
+      summary: Process mock provider events and notification outbox
+      responses:
+        '200': {description: Worker batch processed}
 components:
   securitySchemes:
     bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
@@ -258,8 +328,9 @@ components:
           type: object
           properties:
             accessToken: {type: string}
+            refreshToken: {type: string}
             user: {$ref: '#/components/schemas/PublicUser'}
-            mfa: {type: object, description: Simulated MFA state only}
+            mfa: {type: object, description: MFA challenge state; challenge endpoints provide synthetic local delivery}
     Wallet:
       type: object
       properties:

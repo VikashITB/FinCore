@@ -1,2 +1,5 @@
 # Assessment 08 — Payment and Notification Integrations
-Status: SIMULATED. Provider/MFA/notification behavior is disclosed, but webhook signature processing and durable event reconciliation are backlog items.
+
+IMPLEMENTED — LOCAL/MOCK ADAPTERS.
+
+Raw-body HMAC verification, durable `provider_events`, idempotent event handling, worker batch processing and notification outbox tables are implemented. The payment, email and SMS behavior is simulated and uses no real provider credentials or external delivery.

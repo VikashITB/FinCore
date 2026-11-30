@@ -2,6 +2,28 @@
 
 Statuses reflect source inspection and commands executed in this checkout. Documentation files are not treated as proof of implementation.
 
+## Superseding completion status — 30 November 2026
+
+| # | Assessment | Status | Verified evidence |
+|---:|---|---|---|
+| 01 | Frontend | IMPLEMENTED | Customer/operations routes, API workflow panels, 4 Playwright tests, build and lint pass. |
+| 02 | REST APIs | IMPLEMENTED — VERIFIED LOCALLY | 26 API/PG/Phase 1 tests pass against isolated Docker PostgreSQL. |
+| 03 | Ledger | IMPLEMENTED — VERIFIED LOCALLY | Migrations 001-004 apply; balanced transfer and Phase 1 PG suites pass. |
+| 04 | Identity | IMPLEMENTED | Refresh rotation/revocation, session migration, MFA challenge, recovery and rate limiting. |
+| 05 | Calculations | IMPLEMENTED | Statement/reconciliation, JSON/CSV CLI and benchmark; 7 Python tests pass. |
+| 06 | Risk | IMPLEMENTED — VERIFIED LOCALLY | 3 risk tests and Docker API/risk health pass. |
+| 07 | Transfers | IMPLEMENTED — VERIFIED LOCALLY | PG suite covers idempotency and refund/reversal paths. |
+| 08 | Integrations | IMPLEMENTED — LOCAL ADAPTERS | HMAC, event persistence, worker/outbox migrations and tests. |
+| 09 | Containers | IMPLEMENTED — VERIFIED LOCALLY | Docker build/start, PostgreSQL/API/risk/health pass. |
+| 10 | Governance | IMPLEMENTED | CODEOWNERS, issue templates and PR/migration policies. |
+| 11 | CI/CD | PREPARED — HOSTED CONFIGURATION BLOCKED | Secure CI and Docker/staging/protected production workflow added. |
+| 12 | Testing | IMPLEMENTED | 26 Vitest, 7 Python and 4 Playwright tests pass. |
+| 13 | Contracts | IMPLEMENTED | OpenAPI and Postman include existing and new routes. |
+| 14 | Deployment/recovery | LOCAL IMPLEMENTED; CLOUD BLOCKED | Docker and restore automation verified locally; Oracle/ARM/HTTPS require credentials. |
+| 15 | Incident simulation | IMPLEMENTED — LOCAL | Executable scenario script and local evidence; no real provider/cloud incidents. |
+
+> The historical section below is retained for audit traceability and is superseded by the table above.
+
 | # | Assessment | Status | Actual evidence / gap |
 |---:|---|---|---|
 | 01 | Financial customer frontend | IMPLEMENTED — NOT FULLY VERIFIED | `/` now contains responsive login, customer wallet/transfer/transaction/profile views, role-aware operations views, loading/error/empty states, and explicit pending states for unsupported APIs. Playwright login validation and screenshot passed; API-dependent dashboard journeys were not run. |

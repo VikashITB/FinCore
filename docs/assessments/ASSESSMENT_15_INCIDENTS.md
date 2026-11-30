@@ -1,2 +1,5 @@
 # Assessment 15 — Financial Incident Simulation
-Incident runbook covers duplicate events, settlement mismatch, unbalanced postings, latency, risk, provider failure, workers and reversals. Reproduction scripts and captured evidence remain backlog.
+
+IMPLEMENTED — LOCAL SIMULATION.
+
+`scripts/simulate-incidents.py` executes duplicate-event, settlement-mismatch, unbalanced-ledger, provider-failure, worker-failure and recovery scenarios locally. It makes no real payment/provider calls and is not evidence of a production incident drill.

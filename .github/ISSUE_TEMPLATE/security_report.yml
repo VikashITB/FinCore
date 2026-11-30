@@ -1,0 +1,15 @@
+name: Security report
+description: Report a security concern through a private channel
+labels: [security]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+    validations:
+      required: true
+  - type: textarea
+    id: handling
+    attributes:
+      label: Safely shareable evidence
+      description: Do not include live credentials or customer data.

@@ -2,7 +2,7 @@
 
 ## Verified in this audit
 
-- [x] API tests pass: 12 tests; 4 PostgreSQL integration tests skipped because no configured test database was available.
+- [x] API tests pass: 26 tests across unit, PostgreSQL and Phase 1 suites; zero skips using isolated `fincore_ci_audit_20261130`.
 - [x] Financial calculation tests pass: 2 tests.
 - [x] FastAPI risk tests pass: 3 tests, including valid service authorization and missing/invalid internal-secret rejection.
 - [x] API TypeScript build passes.

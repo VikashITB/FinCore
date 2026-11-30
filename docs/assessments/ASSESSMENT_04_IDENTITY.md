@@ -2,7 +2,7 @@
 
 ## Status
 
-PARTIALLY IMPLEMENTED.
+IMPLEMENTED — WITH SYNTHETIC MFA.
 
 ## Implemented
 
@@ -12,6 +12,13 @@ PARTIALLY IMPLEMENTED.
 - Registration and authenticated password-change routes hash passwords before persistence.
 - Public user responses exclude `passwordHash`.
 - JWT access tokens, RBAC middleware, and customer wallet resource authorization remain in place.
+- Refresh-token rotation/revocation.
+- PostgreSQL session hashes.
+- Local rate limiting.
+- Password recovery.
+- MFA challenge/verification tables and sensitive-action challenge endpoints.
+
+MFA is a synthetic/local adapter only: it does not call an external authenticator or SMS provider and must not be represented as production MFA. The mock recovery and notification adapters do not deliver real email/SMS.
 
 ## Evidence
 
@@ -19,5 +26,5 @@ PARTIALLY IMPLEMENTED.
 
 ## Not complete
 
-Refresh-token rotation/revocation, persistent sessions, real MFA, sensitive-action reauthentication, password reset/recovery, rate limiting, and production secret management are not implemented. The MFA field in the login response remains explicitly simulated and must not be treated as real MFA.
+Real MFA, sensitive-action reauthentication, and production secret management are not implemented. The MFA field in the login response remains explicitly simulated and must not be treated as real MFA.
 

@@ -1,0 +1,6 @@
+* @VikashITB
+/apps/api/ @VikashITB
+/apps/web/ @VikashITB
+/services/ @VikashITB
+/infra/postgres/ @VikashITB
+/.github/workflows/ @VikashITB

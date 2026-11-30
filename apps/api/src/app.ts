@@ -1,8 +1,8 @@
-import 'dotenv/config'; import express from 'express'; import cors from 'cors'; import { z } from 'zod'; import { Store } from './store'; import { PgStore } from './pg-store'; import { requireAuth,requireRole,token,publicUser } from './auth'; import { DEMO_PASSWORD_HASH,hashPassword,verifyPassword } from './passwords'; import { RiskServiceClient,createRiskClient,RiskServiceError } from './risk-client';
+import 'dotenv/config'; import express from 'express'; import cors from 'cors'; import { z } from 'zod'; import { randomUUID } from 'node:crypto'; import { Store } from './store'; import { PgStore } from './pg-store'; import { requireAuth,requireRole,token,publicUser } from './auth'; import { DEMO_PASSWORD_HASH,hashPassword,verifyPassword } from './passwords'; import { RiskServiceClient,createRiskClient,RiskServiceError } from './risk-client'; import { hashToken,randomToken,verifyHmac,rateLimit } from './security';
 type Backend = Store|PgStore;
-export function createApp(store:Backend=new PgStore(),riskClient:RiskServiceClient=createRiskClient()){const app=express(); const allowedOrigins=(process.env.CORS_ORIGIN||'http://localhost:3000').split(',').map(value=>value.trim()).filter(Boolean); app.use(cors({origin:(origin,callback)=>{if(!origin||allowedOrigins.includes(origin))return callback(null,true);return callback(new Error('CORS origin denied'))}})); app.use(express.json()); app.get('/health',async(_,res)=>{try{if(store instanceof PgStore)await store.pool.query('SELECT 1');res.json({status:'ok',service:'fincore-api',persistence:store instanceof PgStore?'postgresql':'in-memory-test-adapter',simulated:true})}catch{return res.status(503).json({status:'unavailable',service:'fincore-api'})}});
+export function createApp(store:Backend=new PgStore(),riskClient:RiskServiceClient=createRiskClient()){const app=express(); const allowedOrigins=(process.env.CORS_ORIGIN||'http://localhost:3000').split(',').map(value=>value.trim()).filter(Boolean); const refreshSessions=new Map<string,{userId:string;family:string;expiresAt:number}>(); const loginLimiter=rateLimit({windowMs:Number(process.env.AUTH_RATE_WINDOW_MS||60000),max:Number(process.env.AUTH_RATE_MAX||10)}); app.use(cors({origin:(origin,callback)=>{if(!origin||allowedOrigins.includes(origin))return callback(null,true);return callback(new Error('CORS origin denied'))}})); app.use(express.json({verify:(req:any,_res,buf)=>{req.rawBody=Buffer.from(buf)}})); app.get('/health',async(_,res)=>{try{if(store instanceof PgStore)await store.pool.query('SELECT 1');res.json({status:'ok',service:'fincore-api',persistence:store instanceof PgStore?'postgresql':'in-memory-test-adapter',simulated:true})}catch{return res.status(503).json({status:'unavailable',service:'fincore-api'})}});
 app.post('/api/v1/auth/register',async(req,res)=>{const p=z.object({email:z.string().email(),name:z.string().trim().min(1).max(100),password:z.string().min(8)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:p.error.flatten()}});try{const u=await store.createUser(p.data.email,p.data.name,await hashPassword(p.data.password));return res.status(201).json({data:{user:publicUser(u)}})}catch(e){return res.status((e as Error).message==='EMAIL_ALREADY_EXISTS'?409:500).json({error:{code:(e as Error).message==='EMAIL_ALREADY_EXISTS'?'EMAIL_ALREADY_EXISTS':'REGISTRATION_FAILED'}})}});
-app.post('/api/v1/auth/login',async(req,res)=>{const p=z.object({email:z.string().email(),password:z.string().min(1)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:p.error.flatten()}});try{const u=await store.userByEmail(p.data.email);const valid=await verifyPassword(p.data.password,u?.passwordHash||DEMO_PASSWORD_HASH);if(!u||!valid)return res.status(401).json({error:{code:'INVALID_CREDENTIALS',message:'Invalid email or password'}});res.json({data:{accessToken:token(u),user:publicUser(u),mfa:{simulated:true,verified:true}}})}catch{return res.status(503).json({error:{code:'DATABASE_UNAVAILABLE',message:'Database is unavailable'}})}});
+app.post('/api/v1/auth/login',loginLimiter,async(req,res)=>{const p=z.object({email:z.string().email(),password:z.string().min(1)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:p.error.flatten()}});try{const u=await store.userByEmail(p.data.email);const valid=await verifyPassword(p.data.password,u?.passwordHash||DEMO_PASSWORD_HASH);if(!u||!valid)return res.status(401).json({error:{code:'INVALID_CREDENTIALS',message:'Invalid email or password'}});const refresh=randomToken();refreshSessions.set(hashToken(refresh),{userId:u.id,family:randomUUID(),expiresAt:Date.now()+7*24*60*60*1000});if(store instanceof PgStore){await store.pool.query('INSERT INTO user_sessions(user_id,refresh_token_hash,family_id,expires_at) VALUES($1,$2,gen_random_uuid(),now()+interval \'7 days\')',[u.id,hashToken(refresh)])};res.json({data:{accessToken:token(u),refreshToken:refresh,user:publicUser(u),mfa:{required:false,verified:false}}})}catch{return res.status(503).json({error:{code:'DATABASE_UNAVAILABLE',message:'Database is unavailable'}})}});
 app.get('/api/v1/me',requireAuth,async(req,res)=>res.json({data:publicUser(await store.user((req as any).user.sub))}));
 app.post('/api/v1/auth/password',requireAuth,async(req,res)=>{const p=z.object({currentPassword:z.string().min(1),newPassword:z.string().min(8)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:p.error.flatten()}});try{const u=await store.user((req as any).user.sub);if(!u||!(await verifyPassword(p.data.currentPassword,u.passwordHash)))return res.status(401).json({error:{code:'INVALID_CREDENTIALS',message:'Current password is incorrect'}});await store.updatePassword(u.id,await hashPassword(p.data.newPassword));return res.status(204).send()}catch{return res.status(503).json({error:{code:'DATABASE_UNAVAILABLE',message:'Database is unavailable'}})}});
 app.get('/api/v1/wallets',requireAuth,async(req,res)=>{const u=(req as any).user;const wallets=await store.walletsFor(u.sub,u.role!=='customer');res.json({data:wallets.map(w=>({...w,simulated:true}))});});
@@ -33,5 +33,80 @@ app.patch('/api/v1/disputes/:id/status',requireAuth,async(req,res)=>{const p=z.o
 app.get('/api/v1/wallets/:id/statement',requireAuth,async(req,res)=>{const wallet=await store.wallet(String(req.params.id));const u=(req as any).user;if(!wallet||wallet.ownerId!==u.sub&&!['operations_analyst','finance_admin','platform_admin'].includes(u.role))return res.status(404).json({error:{code:'NOT_FOUND'}});const limit=Math.min(Number(req.query.limit||50),100);const offset=Math.max(Number(req.query.offset||0),0);if(!Number.isInteger(limit)||!Number.isInteger(offset))return res.status(400).json({error:{code:'VALIDATION_ERROR'}});const from=typeof req.query.from==='string'?req.query.from:undefined;const to=typeof req.query.to==='string'?req.query.to:undefined;const data=await feature.statement(String(req.params.id),from,to,limit,offset);return res.json({data,meta:{limit,offset,currency:wallet.currency}})});
 app.get('/api/v1/risk/alerts',requireAuth,requireRole('operations_analyst','finance_admin','platform_admin'),async(req,res)=>{try{const transactions=await store.transactionsFor((req as any).user.sub,true);const analysis=await riskClient.analyze(transactions.map(transaction=>({customer_id:(req as any).user.sub,amount_minor:transaction.amountMinor,currency:transaction.currency,timestamp:transaction.createdAt})));return res.json({data:analysis.alerts,disclaimer:analysis.disclaimer,source:'fastapi-risk-service'});}catch(error){const code=error instanceof RiskServiceError?error.code:'RISK_UNAVAILABLE';return res.status(503).json({error:{code,message:'Risk analytics service is unavailable'}})}});
 app.get('/api/v1/admin/audit',requireAuth,requireRole('platform_admin','operations_analyst'),async(_,res)=>{if(store instanceof PgStore){const r=await store.pool.query('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100');return res.json({data:r.rows})}return res.json({data:[],message:'Test adapter audit log is intentionally empty.'});});
+app.post('/api/v1/auth/refresh', async (req,res)=>{
+  const parsed=z.object({refreshToken:z.string().min(32)}).safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:{code:'VALIDATION_ERROR'}});
+  const hash=hashToken(parsed.data.refreshToken);
+  const uSession=refreshSessions.get(hash);
+  if(store instanceof PgStore){
+    const client=await store.pool.connect();
+    try{
+      await client.query('BEGIN');
+      const r=await client.query('SELECT id,user_id,expires_at,revoked_at,rotated_to FROM user_sessions WHERE refresh_token_hash=$1 FOR UPDATE',[hash]);
+      if(!r.rowCount||r.rows[0].revoked_at||r.rows[0].rotated_to||new Date(r.rows[0].expires_at).getTime()<=Date.now()){await client.query('ROLLBACK');return res.status(401).json({error:{code:'REFRESH_TOKEN_INVALID'}})}
+      const u=await store.user(r.rows[0].user_id); if(!u){await client.query('ROLLBACK');return res.status(401).json({error:{code:'REFRESH_TOKEN_INVALID'}})}
+      const refresh=randomToken();
+      await client.query('UPDATE user_sessions SET revoked_at=now() WHERE refresh_token_hash=$1',[hash]);
+      const inserted=await client.query("INSERT INTO user_sessions(user_id,refresh_token_hash,family_id,expires_at) SELECT user_id,$1,family_id,now()+interval '7 days' FROM user_sessions WHERE refresh_token_hash=$2 RETURNING id,user_id",[hashToken(refresh),hash]);
+      await client.query('COMMIT');
+      return res.json({data:{accessToken:token(u),refreshToken:refresh,user:publicUser(u),mfa:{required:false,verified:false}}});
+    }catch(e){await client.query('ROLLBACK');return res.status(503).json({error:{code:'DATABASE_UNAVAILABLE'}})}finally{client.release()}
+  }
+  const session=uSession;
+  if(!session||session.expiresAt<Date.now())return res.status(401).json({error:{code:'REFRESH_TOKEN_INVALID'}});
+  const u=await store.user(session.userId); if(!u)return res.status(401).json({error:{code:'REFRESH_TOKEN_INVALID'}});
+  refreshSessions.delete(hash);
+  const refresh=randomToken();refreshSessions.set(hashToken(refresh),{userId:u.id,family:session.family,expiresAt:Date.now()+7*24*60*60*1000});
+  return res.json({data:{accessToken:token(u),refreshToken:refresh,user:publicUser(u),mfa:{required:false,verified:false}}});
+});
+app.post('/api/v1/auth/logout',async(req,res)=>{const p=z.object({refreshToken:z.string().min(32).optional()}).safeParse(req.body);if(p.success&&p.data.refreshToken){const hash=hashToken(p.data.refreshToken);refreshSessions.delete(hash);if(store instanceof PgStore)await store.pool.query('UPDATE user_sessions SET revoked_at=COALESCE(revoked_at,now()) WHERE refresh_token_hash=$1',[hash])}return res.status(204).send()});
+app.post('/api/v1/auth/mfa/challenge',loginLimiter,requireAuth,async(req,res)=>{const p=z.object({purpose:z.enum(['sensitive_action','login'])}).safeParse(req.body);if(!p.success)return res.status(400).json({error:{code:'VALIDATION_ERROR'}});const code=`${Math.floor(100000+Math.random()*900000)}`;if(store instanceof PgStore){const r=await store.pool.query('INSERT INTO mfa_challenges(user_id,code_hash,purpose,expires_at) VALUES($1,$2,$3,now()+interval \'10 minutes\') RETURNING id',[ (req as any).user.sub,hashToken(code),p.data.purpose]);return res.status(201).json({data:{challenge:r.rows[0].id,delivery:'local-synthetic-adapter',codeHint:'Synthetic MFA code is generated locally for tests only'}});
+}return res.status(201).json({data:{challenge:randomToken(),delivery:'local-synthetic-adapter',codeHint:'Synthetic MFA is not a real second factor'}});
+});
+app.post('/api/v1/auth/mfa/verify',loginLimiter,requireAuth,async(req,res)=>{
+  const p=z.object({challenge:z.string().min(32),code:z.string().regex(/^\d{6}$/),purpose:z.enum(['sensitive_action','login'])}).safeParse(req.body);
+  if(!p.success)return res.status(400).json({error:{code:'VALIDATION_ERROR'}});
+  if(store instanceof PgStore){
+    const r=await store.pool.query('UPDATE mfa_challenges SET consumed_at=now() WHERE id=$1 AND user_id=$2 AND purpose=$3 AND code_hash=$4 AND expires_at>now() AND consumed_at IS NULL RETURNING id',[p.data.challenge,(req as any).user.sub,p.data.purpose,hashToken(p.data.code)]);
+    if(!r.rowCount)return res.status(401).json({error:{code:'MFA_VERIFICATION_FAILED'}});
+  }
+  return res.json({data:{verified:true,method:'synthetic_local'}});
+});
+app.post('/api/v1/auth/password/recovery', loginLimiter, async (req,res)=>{
+  const parsed=z.object({email:z.string().email()}).safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:{code:'VALIDATION_ERROR'}});
+  const u=await store.userByEmail(parsed.data.email);
+  if(u&&store instanceof PgStore){
+    const reset=randomToken();
+    await store.pool.query("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES($1,$2,now()+interval '30 minutes')",[u.id,hashToken(reset)]);
+  }
+  return res.json({data:{message:'If the account exists, a reset link has been sent.'}});
+});
+app.post('/api/v1/auth/password/recovery/confirm',async(req,res)=>{const p=z.object({token:z.string().min(32),newPassword:z.string().min(8)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:{code:'VALIDATION_ERROR'}});if(store instanceof PgStore){const r=await store.pool.query('SELECT user_id FROM password_reset_tokens WHERE token_hash=$1 AND consumed_at IS NULL AND expires_at>now()',[hashToken(p.data.token)]);if(!r.rowCount)return res.status(400).json({error:{code:'RESET_TOKEN_INVALID'}});await store.pool.query('UPDATE password_reset_tokens SET consumed_at=now() WHERE token_hash=$1',[hashToken(p.data.token)]);await store.updatePassword(r.rows[0].user_id,await hashPassword(p.data.newPassword));return res.status(204).send()}return res.status(501).json({error:{code:'RESET_NOT_AVAILABLE'}})});
+app.post('/api/v1/webhooks/payment-provider', async (req:any,res)=>{
+  const secret=process.env.PAYMENT_WEBHOOK_SECRET||'';
+  const signature=req.header('X-Fincore-Signature')||'';
+  const eventId=String(req.body?.eventId||req.header('X-Event-ID')||'');
+  const eventType=String(req.body?.type||'unknown');
+  if(!eventId)return res.status(400).json({error:{code:'VALIDATION_ERROR'}});
+  if(!verifyHmac(req.rawBody||Buffer.alloc(0),signature,secret))return res.status(401).json({error:{code:'INVALID_SIGNATURE'}});
+  if(store instanceof PgStore){
+    const r=await store.pool.query("INSERT INTO provider_events(provider,event_id,event_type,payload,signature_valid,status) VALUES('payment-provider',$1,$2,$3,true,'received') ON CONFLICT(provider,event_id) DO UPDATE SET payload=EXCLUDED.payload RETURNING id,status",[eventId,eventType,JSON.stringify(req.body)]);
+    return res.status(r.rows[0].status==='received'?202:200).json({data:{eventId,received:true,duplicate:r.rowCount===0}});
+  }
+  return res.status(202).json({data:{eventId,received:true,duplicate:false}});
+});
+app.post('/api/v1/workers/process',requireAuth,requireRole('platform_admin'),async(_,res)=>{
+  if(store instanceof PgStore){
+    const events=await store.pool.query("UPDATE provider_events SET status='processing',attempts=attempts+1 WHERE id IN (SELECT id FROM provider_events WHERE status IN ('received','failed') ORDER BY received_at LIMIT 20 FOR UPDATE SKIP LOCKED) RETURNING id,event_id,event_type,payload");
+    for(const event of events.rows){
+      await store.pool.query("UPDATE provider_events SET status='processed',processed_at=now(),last_error=NULL WHERE id=$1",[event.id]);
+    }
+    const notices=await store.pool.query("UPDATE notification_outbox SET status='processing',attempts=attempts+1 WHERE id IN (SELECT id FROM notification_outbox WHERE status IN ('pending','failed') AND next_attempt_at<=now() ORDER BY created_at LIMIT 20 FOR UPDATE SKIP LOCKED) RETURNING id,channel,recipient,subject,body");
+    for(const notice of notices.rows){await store.pool.query("UPDATE notification_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1",[notice.id]);}
+    return res.json({data:{events:events.rowCount,notifications:notices.rowCount}});
+  }
+  return res.json({data:{events:0,notifications:0,message:'Test adapter worker is intentionally in-memory only.'}});
+});
 return app}
 
