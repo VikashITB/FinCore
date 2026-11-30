@@ -2,6 +2,26 @@
 
 FinCore is an educational, synthetic digital wallet and double-entry ledger platform. It never processes real money or stores real payment credentials.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser] --> Caddy[Caddy HTTPS]
+    Caddy --> Web[Next.js]
+    Caddy --> API[Express API]
+    API --> DB[(PostgreSQL)]
+    API --> Redis[(Redis)]
+    API --> Risk[FastAPI risk service]
+```
+
+Editable diagrams and detailed flows:
+
+- [System architecture](docs/architecture/SYSTEM_ARCHITECTURE.mmd)
+- [Service/data flow](docs/architecture/DATA_FLOW.mmd)
+- [Transfer sequence](docs/architecture/TRANSFER_SEQUENCE.mmd)
+- [PostgreSQL ERD](docs/architecture/POSTGRES_ERD.mmd)
+- [Database design](docs/database/DATABASE_DESIGN.md)
+
 ## Run locally
 
 1. Copy `.env.example` to `.env`.
@@ -20,6 +40,12 @@ Demo accounts use password `demo`: `alice@demo.fincore`, `bob@demo.fincore`, and
 The production/default API server uses `PgStore` and PostgreSQL. The in-memory store is only selected explicitly by unit tests. The payment provider, MFA, email, SMS, and risk signals are explicitly simulated.
 
 See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md), [docs/assessments/ASSESSMENT_MATRIX.md](docs/assessments/ASSESSMENT_MATRIX.md), and the API's `/health` endpoint.
+
+For Oracle Cloud Always Free ARM64 deployment preparation, see [docs/deployment/ORACLE_FREE_DEPLOYMENT.md](docs/deployment/ORACLE_FREE_DEPLOYMENT.md). The production Compose file does not provision cloud resources or claim a live deployment.
+
+## API documentation
+
+The implemented Express and FastAPI routes are documented in [docs/api/openapi.yaml](docs/api/openapi.yaml). A runnable request collection is available at [postman/FinCore.postman_collection.json](postman/FinCore.postman_collection.json). Unsupported beneficiary, statement, dispute, webhook, refund, reversal, reconciliation, and settlement workflows are not documented as implemented.
 
 ## Submission readiness
 

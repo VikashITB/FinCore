@@ -10,20 +10,30 @@ The application server uses `PgStore` by default. The in-memory `Store` is selec
 
 ## Audit evidence executed in this checkout
 
-- API: 7 unit/auth tests passed after the password-security change, covering valid/invalid/unknown login, hash storage, hash non-disclosure, registration/password change hashing, and the existing transfer test. Four PostgreSQL integration tests remain gated by both `DATABASE_URL` and `RUN_PG_INTEGRATION`.
+- API: 12 tests passed, including risk-client timeout/non-2xx/malformed-response/configuration tests and Express risk-route authorization/error tests. Four PostgreSQL integration tests remain gated by both `DATABASE_URL` and `RUN_PG_INTEGRATION`.
 - API TypeScript build: passed.
 - Next.js production build: passed.
 - Playwright login/validation and mobile responsive journeys: 2 passed; screenshots captured at `docs/evidence/screenshots/login.png` and `login-mobile.png`.
 - Frontend TypeScript checking: passed as part of the Next.js build.
 - Frontend ESLint: passed with `npm.cmd run lint -w apps/web`.
 - Financial calculations: 2 pytest tests passed.
-- FastAPI risk service: 1 pytest test passed.
+- FastAPI risk service: 3 pytest tests passed, including a valid authorized service request and missing/invalid internal-secret rejection.
 - `docker compose config`: passed.
 - Docker runtime: blocked; the Docker daemon was unavailable (`permission denied while trying to connect to the Docker API`).
 
 ## Important implementation gaps
 
-Refresh-token rotation/revocation, persistent sessions, real MFA, password recovery, durable webhook/provider events, background jobs, reversals/refunds/disputes/reconciliation, most operations workflows, complete OpenAPI/Postman artifacts, API-dependent Playwright journeys, production deployment/HTTPS, backup restore evidence, and executable incident simulations are not implemented or verified. The PostgreSQL integration suite was not run because no PostgreSQL instance was available.
+Refresh-token rotation/revocation, persistent sessions, real MFA, password recovery, durable webhook/provider events, background jobs, reversals/refunds/disputes/reconciliation, most operations workflows, rate limiting, production deployment/HTTPS, and executable incident simulations are not implemented or verified. A local encrypted backup and isolated restore drill is now documented in [RESTORE_DRILL_2026-11-30.md](evidence/RESTORE_DRILL_2026-11-30.md); production backup scheduling, off-VM storage and cloud recovery remain pending.
 
 See [ASSESSMENT_MATRIX.md](assessments/ASSESSMENT_MATRIX.md) for the assessment-by-assessment disposition and [DEMO_SCRIPT.md](evidence/DEMO_SCRIPT.md) for the safe walkthrough.
+
+## Oracle deployment preparation
+
+Production deployment artifacts now include `docker-compose.production.yml`, ARM-oriented production Dockerfiles, Caddy HTTPS routing, `.env.production.example`, Ubuntu deployment/migration scripts, encrypted PostgreSQL backup and isolated restore-test scripts, and [ORACLE_FREE_DEPLOYMENT.md](deployment/ORACLE_FREE_DEPLOYMENT.md). Compose configuration syntax passed with the example environment. A local encrypted backup and isolated restore drill passed; the production Docker build was blocked by Docker buildx access (`C:\Users\ASUS\.docker\buildx\instances` permission denied), so ARM image manifests, production image builds, service startup, HTTPS, Oracle backup scheduling, off-VM storage and cloud recovery remain unverified.
+
+API contract artifacts now include [openapi.yaml](api/openapi.yaml), [the Postman collection](../postman/FinCore.postman_collection.json), and editable Mermaid sources under `docs/architecture/`. These describe only implemented routes and actual migrated tables.
+
+## Integration audit
+
+The Express operations risk-alert route now calls the FastAPI service through `apps/api/src/risk-client.ts`. It sends `X-Internal-Secret`, applies a bounded timeout, rejects non-2xx and malformed responses, validates the response shape, and returns a generic 503 when the upstream is unavailable. The FastAPI service rejects missing or incorrect secrets. The risk client and route tests pass; the secret is restricted to backend/container environment configuration and is not referenced by the frontend. The live container-to-container path remains unverified because Docker was unavailable.
 

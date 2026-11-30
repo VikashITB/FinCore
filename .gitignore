@@ -4,6 +4,9 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.production.example
+var/backups/
+*.dump.gpg
 __pycache__/
 .pytest_cache/
 coverage/

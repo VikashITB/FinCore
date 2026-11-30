@@ -1,0 +1,11 @@
+{$DOMAIN} {
+    encode gzip zstd
+
+    @api path /api/*
+    reverse_proxy @api api:4000
+
+    @public-health path /health
+    reverse_proxy @public-health api:4000
+
+    reverse_proxy web:3000
+}

@@ -1,0 +1,66 @@
+erDiagram
+    USERS ||--o{ WALLETS : owns
+    USERS ||--o{ BENEFICIARIES : creates
+    WALLETS ||--o{ BENEFICIARIES : receives
+    WALLETS ||--o{ TRANSFERS : source
+    WALLETS ||--o{ TRANSFERS : destination
+    LEDGER_TRANSACTIONS ||--o{ LEDGER_ENTRIES : contains
+    USERS ||--o{ AUDIT_LOGS : acts
+
+    USERS {
+      text id PK
+      text email UK
+      text name
+      text role
+      text password_hash
+      timestamptz created_at
+    }
+    WALLETS {
+      text id PK
+      text owner_id FK
+      char currency
+      bigint available_minor
+      bigint ledger_minor
+      text status
+    }
+    BENEFICIARIES {
+      text id PK
+      text owner_id FK
+      text nickname
+      text destination_wallet_id FK
+      text status
+    }
+    TRANSFERS {
+      uuid id PK
+      text source_wallet_id FK
+      text destination_wallet_id FK
+      bigint amount_minor
+      char currency
+      text status
+      text idempotency_key UK
+      timestamptz created_at
+    }
+    LEDGER_TRANSACTIONS {
+      uuid id PK
+      text reference_type
+      text reference_id
+      timestamptz posted_at
+    }
+    LEDGER_ENTRIES {
+      uuid id PK
+      uuid transaction_id FK
+      text account_id
+      char currency
+      text direction
+      bigint amount_minor
+      timestamptz created_at
+    }
+    AUDIT_LOGS {
+      uuid id PK
+      text actor_id
+      text action
+      text resource_type
+      text resource_id
+      jsonb metadata
+      timestamptz created_at
+    }

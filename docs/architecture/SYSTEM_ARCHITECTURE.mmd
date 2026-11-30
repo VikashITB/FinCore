@@ -1,0 +1,26 @@
+flowchart LR
+    Browser[Customer or Operations Browser]
+    Caddy[Caddy reverse proxy\nHTTP 80 / HTTPS 443]
+    Web[Next.js App Router\nweb container]
+    API[Express API\nJWT, RBAC, transfer service]
+    Risk[FastAPI Risk Analytics\nprivate internal service]
+    DB[(PostgreSQL\nauthoritative store)]
+    Redis[(Redis\nreserved for jobs)]
+    Browser -->|same-origin HTTPS| Caddy
+    Caddy -->|web routes| Web
+    Caddy -->|/api/*| API
+    API -->|SQL transactions| DB
+    API -->|internal HTTP| Risk
+    API --> Redis
+    Web -.->|build-time /api base URL| Caddy
+    subgraph EdgeNetwork[edge Docker network]
+      Caddy
+      Web
+      API
+    end
+    subgraph PrivateNetwork[internal Docker network, no host ports]
+      DB
+      Redis
+      Risk
+      API
+    end

@@ -1,0 +1,275 @@
+openapi: 3.0.3
+info:
+  title: FinCore API
+  version: 0.1.0
+  description: >-
+    The implemented FinCore simulated-wallet and risk APIs. No real money,
+    payment credentials, or production provider integrations are used.
+servers:
+  - url: http://localhost:4000
+    description: Local Express API
+  - url: http://localhost:8000
+    description: Local FastAPI risk service
+tags:
+  - name: Core API
+  - name: Risk API
+paths:
+  /health:
+    get:
+      tags: [Core API]
+      servers:
+        - {url: http://localhost:4000}
+        - {url: http://localhost:8000}
+      summary: API or risk-service health
+      responses:
+        '200': {description: Healthy API}
+        '503': {description: Database unavailable}
+  /api/v1/auth/register:
+    post:
+      tags: [Core API]
+      summary: Register a synthetic customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegisterRequest'}
+      responses:
+        '201': {description: Customer created, content: {application/json: {schema: {$ref: '#/components/schemas/PublicUserResponse'}}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '409': {description: Email already exists}
+  /api/v1/auth/login:
+    post:
+      tags: [Core API]
+      summary: Login with a synthetic account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+            example: {email: alice@demo.fincore, password: demo}
+      responses:
+        '200': {description: Access token issued, content: {application/json: {schema: {$ref: '#/components/schemas/LoginResponse'}}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {description: Invalid credentials}
+        '503': {description: Database unavailable}
+  /api/v1/auth/password:
+    post:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: Change the authenticated user's password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PasswordChangeRequest'}
+      responses:
+        '204': {description: Password changed}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {description: Invalid access token or current password}
+  /api/v1/me:
+    get:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: Get the authenticated public profile
+      responses:
+        '200': {description: Public user profile, content: {application/json: {schema: {$ref: '#/components/schemas/PublicUserResponse'}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+  /api/v1/wallets:
+    get:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: List wallets visible to the current role
+      responses:
+        '200': {description: Wallet list, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Wallet'}}}}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+  /api/v1/transactions:
+    get:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: List visible transfers
+      responses:
+        '200': {description: Transaction list, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Transfer'}}, meta: {type: object}}}}}}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+  /api/v1/transfers:
+    post:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: Atomically post a simulated transfer
+      description: >-
+        Amounts are integer minor units. The PostgreSQL implementation locks
+        source and destination wallets, persists a unique idempotency key, and
+        inserts balanced debit/credit ledger entries inside one transaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TransferRequest'}
+            example: {sourceWalletId: wal_alice, destinationWalletId: wal_bob, amountMinor: 125, currency: USD, idempotencyKey: demo-transfer-001}
+      responses:
+        '201': {description: Transfer posted, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Transfer'}, simulated: {type: boolean}}}}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {description: Source wallet is not owned by the customer}
+        '404': {description: Wallet not found}
+        '409': {description: Insufficient funds or inactive wallet}
+  /api/v1/risk/alerts:
+    get:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: List FastAPI-backed risk alerts
+      description: Express forwards mapped transaction data to the internal FastAPI heuristic service. Signals are decision support, not fraud determinations; no synthetic fallback is returned when the service is unavailable.
+      responses:
+        '200': {description: Risk alerts}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {description: Operations role required}
+        '503': {description: Risk analytics service unavailable or returned an invalid response}
+  /api/v1/admin/audit:
+    get:
+      tags: [Core API]
+      security: [{bearerAuth: []}]
+      summary: List recent audit rows
+      responses:
+        '200': {description: Audit rows}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {description: Operations or platform role required}
+  /ready:
+    get:
+      servers: [{url: http://localhost:8000}]
+      tags: [Risk API]
+      summary: Risk service readiness
+      responses: {'200': {description: Ready}}
+  /v1/risk/analyze:
+    post:
+      servers: [{url: http://localhost:8000}]
+      tags: [Risk API]
+      summary: Analyze synthetic transactions
+      parameters:
+        - {$ref: '#/components/parameters/InternalSecret'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RiskRequest'}
+      responses:
+        '200': {description: Heuristic risk signals}
+        '401': {description: Missing or invalid internal service secret}
+        '422': {description: Pydantic validation error}
+  /v1/risk/customer/{customer_id}:
+    post:
+      servers: [{url: http://localhost:8000}]
+      tags: [Risk API]
+      summary: Summarize synthetic customer risk
+      parameters:
+        - {$ref: '#/components/parameters/InternalSecret'}
+        - name: customer_id
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RiskRequest'}
+      responses:
+        '200': {description: Customer risk summary}
+        '401': {description: Missing or invalid internal service secret}
+        '422': {description: Pydantic validation error}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    InternalSecret:
+      name: X-Internal-Secret
+      in: header
+      required: true
+      schema: {type: string}
+      description: Must match INTERNAL_SERVICE_SECRET; never expose this to browsers.
+  responses:
+    Unauthenticated:
+      description: Valid short-lived access token required
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}
+    ValidationError:
+      description: Zod request validation failure
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties: {email: {type: string, format: email}, password: {type: string, format: password}}
+    RegisterRequest:
+      type: object
+      required: [email, name, password]
+      properties: {email: {type: string, format: email}, name: {type: string}, password: {type: string, minLength: 8, format: password}}
+    PasswordChangeRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties: {currentPassword: {type: string, format: password}, newPassword: {type: string, minLength: 8, format: password}}
+    PublicUser:
+      type: object
+      required: [id, email, name, role]
+      properties: {id: {type: string}, email: {type: string, format: email}, name: {type: string}, role: {type: string, enum: [customer, support_agent, operations_analyst, finance_admin, platform_admin]}}
+    PublicUserResponse:
+      type: object
+      properties: {data: {$ref: '#/components/schemas/PublicUser'}}
+    LoginResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            accessToken: {type: string}
+            user: {$ref: '#/components/schemas/PublicUser'}
+            mfa: {type: object, description: Simulated MFA state only}
+    Wallet:
+      type: object
+      properties:
+        id: {type: string}
+        ownerId: {type: string}
+        currency: {type: string, example: USD}
+        availableMinor: {type: integer, format: int64}
+        ledgerMinor: {type: integer, format: int64}
+        status: {type: string}
+        simulated: {type: boolean}
+    TransferRequest:
+      type: object
+      required: [sourceWalletId, destinationWalletId, amountMinor, currency, idempotencyKey]
+      properties:
+        sourceWalletId: {type: string}
+        destinationWalletId: {type: string}
+        amountMinor: {type: integer, format: int64, minimum: 1}
+        currency: {type: string, minLength: 3, maxLength: 3}
+        idempotencyKey: {type: string, minLength: 8}
+    Transfer:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        sourceWalletId: {type: string}
+        destinationWalletId: {type: string}
+        amountMinor: {type: integer, format: int64}
+        currency: {type: string}
+        status: {type: string, enum: [pending, processing, completed, failed, reversed]}
+        idempotencyKey: {type: string}
+        createdAt: {type: string, format: date-time}
+    RiskRequest:
+      type: object
+      required: [transactions]
+      properties:
+        transactions:
+          type: array
+          items:
+            type: object
+            required: [customer_id, amount_minor, currency, timestamp]
+            properties:
+              customer_id: {type: string}
+              amount_minor: {type: integer, minimum: 1}
+              currency: {type: string, minLength: 3, maxLength: 3}
+              timestamp: {type: string}
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: {type: string}
+            message: {type: string}
+            details: {type: object}

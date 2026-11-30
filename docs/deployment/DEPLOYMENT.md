@@ -4,3 +4,5 @@
 
 No cloud deployment is claimed. Production requires HTTPS termination, private database networking, health probes, protected CI environments, and a reviewed migration process.
 
+The Oracle Ubuntu ARM64 preparation, Caddy configuration, private networking, deployment script, and ARM verification commands are documented in [ORACLE_FREE_DEPLOYMENT.md](ORACLE_FREE_DEPLOYMENT.md).
+

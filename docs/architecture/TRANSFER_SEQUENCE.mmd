@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor Customer
+    participant Web as Next.js
+    participant API as Express API
+    participant PG as PostgreSQL
+    Customer->>Web: Submit amount, destination, idempotency key
+    Web->>API: POST /api/v1/transfers + Bearer JWT
+    API->>API: Validate schema and source-wallet ownership
+    API->>PG: BEGIN
+    API->>PG: SELECT wallets ORDER BY id FOR UPDATE
+    PG-->>API: Locked source and destination wallets
+    API->>PG: Check status, currency, amount, available balance
+    API->>PG: INSERT transfer ON CONFLICT idempotency_key DO NOTHING
+    API->>PG: INSERT ledger_transaction
+    API->>PG: INSERT debit and credit ledger_entries
+    API->>PG: UPDATE source and destination balances
+    API->>PG: INSERT audit_log
+    API->>PG: COMMIT
+    PG-->>API: Posted transfer
+    API-->>Web: 201 transfer response
+    Web-->>Customer: Success receipt and refresh transaction query
+    Note over API,PG: Any failure issues ROLLBACK; duplicate keys return the existing transfer.

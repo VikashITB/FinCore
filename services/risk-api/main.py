@@ -1,9 +1,10 @@
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 from collections import Counter
+import os
 
 app = FastAPI(title='FinCore Risk Analytics', version='0.1.0')
-INTERNAL_SECRET='change-me-internal'
+INTERNAL_SECRET=os.getenv('INTERNAL_SERVICE_SECRET')
 class Tx(BaseModel):
     customer_id: str
     amount_minor: int = Field(gt=0)
@@ -11,7 +12,7 @@ class Tx(BaseModel):
     timestamp: str
 class RiskRequest(BaseModel): transactions: list[Tx]
 def guard(secret):
-    if secret and secret != INTERNAL_SECRET: raise HTTPException(401,'Invalid internal service secret')
+    if not INTERNAL_SECRET or secret != INTERNAL_SECRET: raise HTTPException(401,'Invalid internal service secret')
 @app.get('/health')
 def health(): return {'status':'ok','service':'risk-api','simulated':True}
 @app.get('/ready')
