@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: fincore, POSTGRES_PASSWORD: fincore, POSTGRES_DB: fincore}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./infra/postgres:/docker-entrypoint-initdb.d:ro"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U fincore -d fincore"], interval: 5s, timeout: 5s, retries: 10}
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  api:
+    build: {context: ./apps/api, dockerfile: Dockerfile}
+    environment: {API_PORT: 4000, DATABASE_URL: postgresql://fincore:fincore@postgres:5432/fincore, REDIS_URL: redis://redis:6379}
+    ports: ["4000:4000"]
+    depends_on: {postgres: {condition: service_healthy}, redis: {condition: service_started}}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"], interval: 10s, timeout: 5s, retries: 10}
+  risk-api:
+    build: {context: ./services/risk-api, dockerfile: Dockerfile}
+    ports: ["8000:8000"]
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"], interval: 10s, timeout: 5s, retries: 10}
+volumes: {pgdata: {}}
+
