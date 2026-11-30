@@ -10,7 +10,16 @@
     {"key": "riskUrl", "value": "http://localhost:8000"},
     {"key": "accessToken", "value": ""},
     {"key": "internalSecret", "value": "CHANGE_ME"},
-    {"key": "idempotencyKey", "value": "postman-transfer-001"}
+    {"key": "idempotencyKey", "value": "postman-transfer-001"},
+    {"key": "paymentIdempotencyKey", "value": "postman-payment-001"},
+    {"key": "refundIdempotencyKey", "value": "postman-refund-001"},
+    {"key": "reversalIdempotencyKey", "value": "postman-reversal-001"},
+    {"key": "beneficiaryId", "value": ""},
+    {"key": "paymentIntentId", "value": ""},
+    {"key": "transferId", "value": ""},
+    {"key": "disputeId", "value": ""},
+    {"key": "financeAccessToken", "value": ""},
+    {"key": "operationsAccessToken", "value": ""}
   ],
   "item": [
     {"name": "Health", "request": {"method": "GET", "url": "{{baseUrl}}/health"}},
@@ -25,6 +34,19 @@
     {"name": "Audit history", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/admin/audit"}},
     {"name": "Risk health", "request": {"method": "GET", "url": "{{riskUrl}}/health"}},
     {"name": "Risk analysis", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Internal-Secret", "value": "{{internalSecret}}"}], "body": {"mode": "raw", "raw": "{\n  \"transactions\": [\n    {\"customer_id\": \"c1\", \"amount_minor\": 10, \"currency\": \"USD\", \"timestamp\": \"2026-11-30T00:00:00Z\"},\n    {\"customer_id\": \"c1\", \"amount_minor\": 20, \"currency\": \"USD\", \"timestamp\": \"2026-11-30T00:01:00Z\"},\n    {\"customer_id\": \"c1\", \"amount_minor\": 30, \"currency\": \"USD\", \"timestamp\": \"2026-11-30T00:02:00Z\"}\n  ]\n}"}, "url": "{{riskUrl}}/v1/risk/analyze"}},
-    {"name": "Customer risk summary", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Internal-Secret", "value": "{{internalSecret}}"}], "body": {"mode": "raw", "raw": "{\n  \"transactions\": []\n}"}, "url": "{{riskUrl}}/v1/risk/customer/c1"}}
+    {"name": "Customer risk summary", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Internal-Secret", "value": "{{internalSecret}}"}], "body": {"mode": "raw", "raw": "{\n  \"transactions\": []\n}"}, "url": "{{riskUrl}}/v1/risk/customer/c1"}},
+    {"name": "Create beneficiary", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"nickname\": \"Bob Demo\",\n  \"destinationWalletId\": \"wal_bob\"\n}"}, "url": "{{baseUrl}}/api/v1/beneficiaries"}},
+    {"name": "List beneficiaries", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/beneficiaries"}},
+    {"name": "Update beneficiary", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"nickname\": \"Updated Bob\"\n}"}, "url": "{{baseUrl}}/api/v1/beneficiaries/{{beneficiaryId}}"}},
+    {"name": "Deactivate beneficiary", "request": {"method": "DELETE", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/beneficiaries/{{beneficiaryId}}"}},
+    {"name": "Create payment intent", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"walletId\": \"wal_alice\",\n  \"amountMinor\": 125,\n  \"currency\": \"USD\",\n  \"idempotencyKey\": \"{{paymentIdempotencyKey}}\"\n}"}, "url": "{{baseUrl}}/api/v1/payment-intents"}},
+    {"name": "Confirm payment intent", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/payment-intents/{{paymentIntentId}}/confirm"}},
+    {"name": "Cancel payment intent", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/payment-intents/{{paymentIntentId}}/cancel"}},
+    {"name": "Simulated provider result", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "X-Internal-Secret", "value": "{{internalSecret}}"}], "body": {"mode": "raw", "raw": "{\n  \"customerId\": \"usr_alice\",\n  \"status\": \"succeeded\",\n  \"providerReference\": \"sim-provider-001\"\n}"}, "url": "{{baseUrl}}/api/v1/payment-intents/{{paymentIntentId}}/provider-result"}},
+    {"name": "Finance refund", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{financeAccessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"amountMinor\": 125,\n  \"idempotencyKey\": \"{{refundIdempotencyKey}}\"\n}"}, "url": "{{baseUrl}}/api/v1/payment-intents/{{paymentIntentId}}/refunds"}},
+    {"name": "Finance transfer reversal", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{financeAccessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"idempotencyKey\": \"{{reversalIdempotencyKey}}\",\n  \"reason\": \"Customer adjustment\"\n}"}, "url": "{{baseUrl}}/api/v1/transfers/{{transferId}}/reversal"}},
+    {"name": "Open dispute", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"amountMinor\": 125,\n  \"reason\": \"phase1-demo-dispute\"\n}"}, "url": "{{baseUrl}}/api/v1/transactions/{{transferId}}/disputes"}},
+    {"name": "Transition dispute", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{operationsAccessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"status\": \"under_review\",\n  \"investigationNotes\": \"Review started\"\n}"}, "url": "{{baseUrl}}/api/v1/disputes/{{disputeId}}/status"}},
+    {"name": "Wallet statement", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/wallets/wal_alice/statement?limit=50&offset=0"}}
   ]
 }

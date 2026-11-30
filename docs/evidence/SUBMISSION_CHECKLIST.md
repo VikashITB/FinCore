@@ -20,6 +20,7 @@
 - [x] Assessment matrix distinguishes implemented, simulated, incomplete, and unverified work.
 - [x] Demo script contains only currently implemented flows.
 - [x] Final submission report and generated PDF are available at `docs/evidence/FINAL_SUBMISSION_REPORT.md` and `docs/evidence/FINAL_SUBMISSION_REPORT.pdf`.
+- [ ] Execute the seven-test Phase 1 PostgreSQL acceptance suite against an isolated `fincore_test_*` database; current run is explicitly skipped because the test database is unavailable.
 
 ## Must be completed before claiming full submission readiness
 

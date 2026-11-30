@@ -22,6 +22,8 @@ Statuses reflect source inspection and commands executed in this checkout. Docum
 
 Assessment 06 integration note: Express now calls FastAPI transaction analysis through `apps/api/src/risk-client.ts` with the required internal-secret header, bounded timeout, upstream error handling, and response validation. FastAPI authorization plus the Express client and route tests pass; live container-to-container deployment remains unverified.
 
+Assessment 02 implementation note: beneficiary, payment-intent, refund, reversal, dispute and statement routes plus additive migration `003_financial_api.sql` now exist. The new PostgreSQL acceptance suite contains seven tests but was explicitly skipped because no isolated `FINCORE_TEST_DATABASE_URL` was configured; full Assessment 02 verification is therefore still pending.
+
 ## Current executable evidence
 
 - `npm.cmd run test:api:stable`: 12 passed; 4 PostgreSQL tests skipped because `DATABASE_URL`/`RUN_PG_INTEGRATION` was not set.

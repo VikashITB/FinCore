@@ -112,6 +112,46 @@ paths:
         '403': {description: Source wallet is not owned by the customer}
         '404': {description: Wallet not found}
         '409': {description: Insufficient funds or inactive wallet}
+  /api/v1/beneficiaries:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: List own beneficiaries, responses: {'200': {description: Beneficiaries}, '401': {$ref: '#/components/responses/Unauthenticated'}}}
+    post: {tags: [Core API], security: [{bearerAuth: []}], summary: Create beneficiary, responses: {'201': {description: Created}, '400': {$ref: '#/components/responses/ValidationError'}, '409': {description: Duplicate or limit exceeded}}}
+  /api/v1/beneficiaries/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: Get own beneficiary, responses: {'200': {description: Beneficiary}, '404': {description: Not found}}}
+    patch: {tags: [Core API], security: [{bearerAuth: []}], summary: Update own beneficiary, responses: {'200': {description: Updated}, '400': {$ref: '#/components/responses/ValidationError'}}}
+    delete: {tags: [Core API], security: [{bearerAuth: []}], summary: Deactivate own beneficiary, responses: {'200': {description: Deactivated}, '404': {description: Not found}}}
+  /api/v1/payment-intents:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: List own payment intents, responses: {'200': {description: Payment intents}}}
+    post: {tags: [Core API], security: [{bearerAuth: []}], summary: Create simulated payment intent, responses: {'201': {description: Created}, '400': {$ref: '#/components/responses/ValidationError'}, '409': {description: Idempotency conflict}}}
+  /api/v1/payment-intents/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: Get payment intent, responses: {'200': {description: Payment intent}, '404': {description: Not found}}}
+  /api/v1/payment-intents/{id}/confirm:
+    post: {tags: [Core API], security: [{bearerAuth: []}], summary: Move payment intent to processing, responses: {'200': {description: Processing}, '409': {description: Invalid state}}}
+  /api/v1/payment-intents/{id}/cancel:
+    post: {tags: [Core API], security: [{bearerAuth: []}], summary: Cancel payment intent, responses: {'200': {description: Canceled}, '409': {description: Invalid state}}}
+  /api/v1/payment-intents/{id}/refunds:
+    post: {tags: [Core API], security: [{bearerAuth: []}], summary: Execute finance-admin simulated refund, responses: {'201': {description: Refund}, '403': {description: Finance administrator required}, '409': {description: Refund limit or insufficient funds}}}
+  /api/v1/refunds:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: List refunds, responses: {'200': {description: Refunds}}}
+  /api/v1/refunds/{id}:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: Get refund, responses: {'200': {description: Refund}, '404': {description: Not found}}}
+  /api/v1/transfers/{id}/reversal:
+    post: {tags: [Core API], security: [{bearerAuth: []}], summary: Execute full transfer reversal, responses: {'201': {description: Reversal}, '403': {description: Finance administrator required}, '409': {description: Ineligible or insufficient funds}}}
+  /api/v1/reversals:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: List reversals, responses: {'200': {description: Reversals}}}
+  /api/v1/reversals/{id}:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: Get reversal, responses: {'200': {description: Reversal}, '404': {description: Not found}}}
+  /api/v1/transactions/{id}/disputes:
+    post: {tags: [Core API], security: [{bearerAuth: []}], summary: Open own transaction dispute, responses: {'201': {description: Dispute}, '400': {$ref: '#/components/responses/ValidationError'}, '409': {description: Duplicate dispute}}}
+  /api/v1/disputes:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: List authorized disputes, responses: {'200': {description: Disputes}}}
+  /api/v1/disputes/{id}:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: Get authorized dispute, responses: {'200': {description: Dispute}, '404': {description: Not found}}}
+  /api/v1/disputes/{id}/status:
+    patch: {tags: [Core API], security: [{bearerAuth: []}], summary: Transition dispute status, responses: {'200': {description: Updated dispute}, '403': {description: Role not permitted}, '409': {description: Invalid transition or missing resolution}}}
+  /api/v1/wallets/{id}/statement:
+    get: {tags: [Core API], security: [{bearerAuth: []}], summary: List wallet statement transactions, responses: {'200': {description: Statement}, '400': {$ref: '#/components/responses/ValidationError'}, '404': {description: Not found}}}
   /api/v1/risk/alerts:
     get:
       tags: [Core API]

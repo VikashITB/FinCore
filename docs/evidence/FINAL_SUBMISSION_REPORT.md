@@ -62,8 +62,8 @@ The statuses below use only the requested categories: `IMPLEMENTED`, `PARTIALLY 
 | # | Assessment | Status | Evidence and remaining gap |
 |---:|---|---|---|
 | 01 | Financial customer frontend | IMPLEMENTED | Responsive login, wallet, transfer, transaction and profile views exist; Playwright login/responsive tests passed. API-dependent journeys and all requested domain screens are not complete. |
-| 02 | Financial REST APIs | PARTIALLY IMPLEMENTED | Health, auth, wallet, transaction, transfer, risk and audit routes exist. Beneficiary, statement, dispute, refund, reversal and reconciliation APIs are absent. |
-| 03 | Double-entry ledger database | IMPLEMENTED | PostgreSQL migrations, `PgStore`, paired entries, locks, idempotency and immutable-entry trigger exist. Live integration execution was not reproduced in the final environment. |
+| 02 | Financial REST APIs | IMPLEMENTED | Beneficiary, payment-intent, refund, reversal, dispute and statement routes were added with PostgreSQL migration support, role/ownership checks, idempotency and compensating-ledger paths. Live PostgreSQL integration and the full required endpoint test matrix remain to be executed. |
+| 03 | Double-entry ledger database | IMPLEMENTED | PostgreSQL migrations, `PgStore`, paired entries, locks, idempotency and immutable-entry trigger exist; the new payment/refund/reversal migration is additive. Live integration execution was not reproduced in the final environment. |
 | 04 | Identity and authorization | PARTIALLY IMPLEMENTED | Bcrypt, JWT, RBAC and resource authorization are implemented. Refresh-token rotation, revocation, MFA, reauthentication and persistent sessions are absent. |
 | 05 | Python financial calculations | PARTIALLY IMPLEMENTED | Decimal fee and interest functions have two passing tests. Broader statements, reconciliation, interfaces and benchmarks are absent. |
 | 06 | FastAPI risk analytics | IMPLEMENTED | FastAPI validation, internal-secret guard, heuristics and Express client integration are tested. Live container networking and broader analytics are not verified. |
@@ -93,6 +93,7 @@ The following results are actual repository checks or recorded execution evidenc
 | Compose | `docker compose ... config --quiet` | Local and production configuration parsing passed. |
 | Git hygiene | `git diff --check` | Passed, with normal Windows line-ending warnings. |
 | PostgreSQL restore | [Restore drill evidence](RESTORE_DRILL_2026-11-30.md) | Encrypted backup and isolated restore passed: 3 users, 2 wallets, 30 ledger entries. |
+| Phase 1 PostgreSQL acceptance | [Integration test report](PHASE1_INTEGRATION_TEST_REPORT.md) | 7 tests added; explicitly skipped because no isolated `FINCORE_TEST_DATABASE_URL` was available. |
 | Docker runtime | `docker info` | Blocked by named-pipe access: `permission denied ... docker_engine`. |
 | GitHub Actions | `.github/workflows/ci.yml` | Workflow exists; no independently verified hosted run is claimed. |
 

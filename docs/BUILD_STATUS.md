@@ -10,7 +10,7 @@ The application server uses `PgStore` by default. The in-memory `Store` is selec
 
 ## Audit evidence executed in this checkout
 
-- API: 12 tests passed, including risk-client timeout/non-2xx/malformed-response/configuration tests and Express risk-route authorization/error tests. Four PostgreSQL integration tests remain gated by both `DATABASE_URL` and `RUN_PG_INTEGRATION`.
+- API: 12 existing unit/risk-route tests passed. Four legacy PostgreSQL tests and seven new Phase 1 PostgreSQL acceptance tests were explicitly skipped because no isolated `FINCORE_TEST_DATABASE_URL` was available.
 - API TypeScript build: passed.
 - Next.js production build: passed.
 - Playwright login/validation and mobile responsive journeys: 2 passed; screenshots captured at `docs/evidence/screenshots/login.png` and `login-mobile.png`.
@@ -23,7 +23,7 @@ The application server uses `PgStore` by default. The in-memory `Store` is selec
 
 ## Important implementation gaps
 
-Refresh-token rotation/revocation, persistent sessions, real MFA, password recovery, durable webhook/provider events, background jobs, reversals/refunds/disputes/reconciliation, most operations workflows, rate limiting, production deployment/HTTPS, and executable incident simulations are not implemented or verified. A local encrypted backup and isolated restore drill is now documented in [RESTORE_DRILL_2026-11-30.md](evidence/RESTORE_DRILL_2026-11-30.md); production backup scheduling, off-VM storage and cloud recovery remain pending.
+Refresh-token rotation/revocation, persistent sessions, real MFA, password recovery, durable webhook/provider events, background jobs, reconciliation, most operations workflows, rate limiting, production deployment/HTTPS, and executable incident simulations are not implemented or verified. Phase 1 financial API routes and an isolated PostgreSQL acceptance suite now exist, but the suite remains unexecuted until `FINCORE_TEST_DATABASE_URL` is configured. A local encrypted backup and isolated restore drill is documented in [RESTORE_DRILL_2026-11-30.md](evidence/RESTORE_DRILL_2026-11-30.md).
 
 See [ASSESSMENT_MATRIX.md](assessments/ASSESSMENT_MATRIX.md) for the assessment-by-assessment disposition and [DEMO_SCRIPT.md](evidence/DEMO_SCRIPT.md) for the safe walkthrough.
 
