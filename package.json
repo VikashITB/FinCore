@@ -2,7 +2,15 @@
   "name": "fincore",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["apps/api", "apps/web"],
-  "scripts": {"build": "npm run build -w apps/api && npm run build -w apps/web", "test": "npm run test -w apps/api", "test:api:stable": "npm run test -w apps/api -- --pool=threads --maxWorkers=1 --minWorkers=1", "db:migrate": "powershell -ExecutionPolicy Bypass -File scripts/migrate.ps1", "dev": "npm run dev -w apps/api"}
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "test": "npm run test -w apps/api",
+    "test:api:stable": "npm run test -w apps/api -- --pool=threads --maxWorkers=1 --minWorkers=1",
+    "db:migrate": "powershell -ExecutionPolicy Bypass -File scripts/migrate.ps1",
+    "dev": "npm run dev -w apps/api"
+  }
 }
-

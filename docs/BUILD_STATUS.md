@@ -1,25 +1,29 @@
-# Build status
+# Final build status and submission audit
 
 Updated 2026-11-30.
 
-## Current state
+## Overall status
 
-The default Express server now uses a PostgreSQL-backed repository. React/Next.js customer shell, JWT demo authentication, server-side role/resource checks, idempotent PostgreSQL transfer posting with row locks and balanced entries, migrations/seed data, FastAPI risk analytics, Decimal calculations, Docker Compose, and automated tests are implemented.
+FinCore is a working educational vertical slice with a PostgreSQL-backed default API path, simulated financial data, an API-connected responsive customer/operations frontend, a FastAPI risk service, Decimal calculations, Docker configuration, and basic CI. It is not submission-complete for all 15 assessments.
 
-## Verified
+The application server uses `PgStore` by default. The in-memory `Store` is selected explicitly by unit tests. PostgreSQL migrations and deterministic seed data are in `infra/postgres/001_initial.sql` and `002_seed.sql`. Passwords now use bcrypt hashes; the documented demo password remains `demo` but is never persisted as plaintext.
 
-- API unit tests: PASS — 2 tests using the explicit in-memory test adapter.
-- PostgreSQL integration tests: PRESENT but skipped unless `DATABASE_URL` or `RUN_PG_INTEGRATION` is set; Docker daemon was unavailable in this environment.
-- TypeScript and Next.js production build: PASS; Next emits one autoprefixer warning.
-- Python financial calculations: PASS — 2 tests.
-- Python risk service: PASS — 1 test.
-- Docker build/runtime: not run because container availability is not established.
+## Audit evidence executed in this checkout
 
-## Explicit limitations
+- API: 7 unit/auth tests passed after the password-security change, covering valid/invalid/unknown login, hash storage, hash non-disclosure, registration/password change hashing, and the existing transfer test. Four PostgreSQL integration tests remain gated by both `DATABASE_URL` and `RUN_PG_INTEGRATION`.
+- API TypeScript build: passed.
+- Next.js production build: passed.
+- Playwright login/validation and mobile responsive journeys: 2 passed; screenshots captured at `docs/evidence/screenshots/login.png` and `login-mobile.png`.
+- Frontend TypeScript checking: passed as part of the Next.js build.
+- Frontend ESLint: passed with `npm.cmd run lint -w apps/web`.
+- Financial calculations: 2 pytest tests passed.
+- FastAPI risk service: 1 pytest test passed.
+- `docker compose config`: passed.
+- Docker runtime: blocked; the Docker daemon was unavailable (`permission denied while trying to connect to the Docker API`).
 
-PostgreSQL persistence is now the default application path. The in-memory adapter is test-only. Refresh-token persistence/rotation, full operations workflow pages, provider webhook routes, background workers, Playwright evidence, and full assessment behavior remain incomplete. Docker startup and live PostgreSQL integration could not be verified because the Docker daemon is not running.
+## Important implementation gaps
 
-## Next work
+Refresh-token rotation/revocation, persistent sessions, real MFA, password recovery, durable webhook/provider events, background jobs, reversals/refunds/disputes/reconciliation, most operations workflows, complete OpenAPI/Postman artifacts, API-dependent Playwright journeys, production deployment/HTTPS, backup restore evidence, and executable incident simulations are not implemented or verified. The PostgreSQL integration suite was not run because no PostgreSQL instance was available.
 
-Run `docker compose up --build`, then `npm.cmd run db:migrate` if using an external Postgres, set `DATABASE_URL`, and execute `npm.cmd run test:api:stable` with `RUN_PG_INTEGRATION=1` to activate the live integration suite.
+See [ASSESSMENT_MATRIX.md](assessments/ASSESSMENT_MATRIX.md) for the assessment-by-assessment disposition and [DEMO_SCRIPT.md](evidence/DEMO_SCRIPT.md) for the safe walkthrough.
 
