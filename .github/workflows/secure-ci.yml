@@ -44,21 +44,19 @@ jobs:
       - run: docker build -t fincore/api:test apps/api
       - run: docker build -t fincore/risk:test services/risk-api
 
-  staging:
+  compose-validation:
     needs: docker
     runs-on: ubuntu-latest
-    environment:
-      name: staging
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose -f docker-compose.yml config >/dev/null
+      - name: Validate local Compose configuration
+        env:
+          INTERNAL_SERVICE_SECRET: ci-compose-validation-placeholder
+        run: docker compose -f docker-compose.yml config >/dev/null
 
-  production:
-    if: github.ref == 'refs/heads/main'
-    needs: staging
+  production-deployment-disabled:
+    if: false
+    needs: compose-validation
     runs-on: ubuntu-latest
-    environment:
-      name: production
     steps:
-      - uses: actions/checkout@v4
-      - run: echo "Protected production deployment requires real environment credentials and is not executed in this repository."
+      - run: echo "Production deployment is disabled until real credentials and deployment steps are configured."
