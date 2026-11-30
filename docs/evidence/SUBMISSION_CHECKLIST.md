@@ -19,6 +19,7 @@
 - [x] Local encrypted PostgreSQL backup and isolated restore drill passed; evidence is recorded in `docs/evidence/RESTORE_DRILL_2026-11-30.md`.
 - [x] Assessment matrix distinguishes implemented, simulated, incomplete, and unverified work.
 - [x] Demo script contains only currently implemented flows.
+- [x] Final submission report and generated PDF are available at `docs/evidence/FINAL_SUBMISSION_REPORT.md` and `docs/evidence/FINAL_SUBMISSION_REPORT.pdf`.
 
 ## Must be completed before claiming full submission readiness
 

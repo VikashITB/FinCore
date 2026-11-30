@@ -27,6 +27,8 @@ Refresh-token rotation/revocation, persistent sessions, real MFA, password recov
 
 See [ASSESSMENT_MATRIX.md](assessments/ASSESSMENT_MATRIX.md) for the assessment-by-assessment disposition and [DEMO_SCRIPT.md](evidence/DEMO_SCRIPT.md) for the safe walkthrough.
 
+The final evaluator-facing report is [FINAL_SUBMISSION_REPORT.md](evidence/FINAL_SUBMISSION_REPORT.md), with a generated [PDF version](evidence/FINAL_SUBMISSION_REPORT.pdf). The three empty PowerShell transcript placeholders were removed because they contained no command output and were not valid evidence.
+
 ## Oracle deployment preparation
 
 Production deployment artifacts now include `docker-compose.production.yml`, ARM-oriented production Dockerfiles, Caddy HTTPS routing, `.env.production.example`, Ubuntu deployment/migration scripts, encrypted PostgreSQL backup and isolated restore-test scripts, and [ORACLE_FREE_DEPLOYMENT.md](deployment/ORACLE_FREE_DEPLOYMENT.md). Compose configuration syntax passed with the example environment. A local encrypted backup and isolated restore drill passed; the production Docker build was blocked by Docker buildx access (`C:\Users\ASUS\.docker\buildx\instances` permission denied), so ARM image manifests, production image builds, service startup, HTTPS, Oracle backup scheduling, off-VM storage and cloud recovery remain unverified.

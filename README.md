@@ -37,9 +37,21 @@ Demo accounts use password `demo`: `alice@demo.fincore`, `bob@demo.fincore`, and
 
 `npm.cmd run test:api:stable`, `npm.cmd run build`, `npm.cmd run test:e2e -w apps/web`, and from `services/financial-calculations`, `pytest`; from `services/risk-api`, `pytest`. For a live Postgres test database, set `RUN_PG_INTEGRATION=1` and `DATABASE_URL`, then rerun `npm.cmd run test:api:stable`.
 
+Current evidence: 12 API tests passed with 4 PostgreSQL tests skipped in the final local environment; 2 financial-calculation tests and 3 risk-service tests passed; API/Next.js builds and frontend lint passed. Docker runtime and live PostgreSQL integration require a working Docker daemon and test database. The CI workflow is [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
 The production/default API server uses `PgStore` and PostgreSQL. The in-memory store is only selected explicitly by unit tests. The payment provider, MFA, email, SMS, and risk signals are explicitly simulated.
 
 See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md), [docs/assessments/ASSESSMENT_MATRIX.md](docs/assessments/ASSESSMENT_MATRIX.md), and the API's `/health` endpoint.
+
+## Submission evidence
+
+- [Final submission report](docs/evidence/FINAL_SUBMISSION_REPORT.md)
+- [Submission checklist](docs/evidence/SUBMISSION_CHECKLIST.md)
+- [Demo script](docs/evidence/DEMO_SCRIPT.md)
+- [Restore drill evidence](docs/evidence/RESTORE_DRILL_2026-11-30.md)
+- [Customer dashboard screenshot](docs/evidence/screenshots/customer-dashboard.png)
+- [Transfer screenshot](docs/evidence/screenshots/successful-transfer.png)
+- [Backup and recovery guide](docs/deployment/BACKUP_AND_RECOVERY.md)
 
 For Oracle Cloud Always Free ARM64 deployment preparation, see [docs/deployment/ORACLE_FREE_DEPLOYMENT.md](docs/deployment/ORACLE_FREE_DEPLOYMENT.md). The production Compose file does not provision cloud resources or claim a live deployment.
 
