@@ -22,16 +22,15 @@ Apply migrations to that isolated database before running the suite. Do not poin
 
 ## Execution result
 
-The suite was added and compiled, but no isolated PostgreSQL database was available in this checkout. The explicit test run reported:
+Updated 30 November 2026. Fresh isolated database `fincore_ci_submission_20261130` was created; migrations 001–004 were applied sequentially. The complete API/PostgreSQL run reported:
 
 ```text
-Phase 1 PostgreSQL tests skipped: set FINCORE_TEST_DATABASE_URL to an isolated fincore_test_* or fincore_ci_* database.
-Phase 1 PostgreSQL suite: 7 skipped
-Existing PostgreSQL suite: 4 skipped
-Existing API tests: 12 passed
+Phase 1 PostgreSQL suite: 7 passed
+Existing PostgreSQL suite: 4 passed
+Total API/PostgreSQL tests: 26 passed, 0 skipped
 ```
 
-No PostgreSQL financial acceptance test is claimed as passed by this report.
+The run did not touch the development or production database.
 
 ## Coverage included
 
@@ -52,4 +51,4 @@ $env:INTERNAL_SERVICE_SECRET="test-internal-secret"
 npm.cmd run test:api:stable
 ```
 
-The database must contain migrations `001_initial.sql`, `002_seed.sql` and `003_financial_api.sql`. Docker runtime, PostgreSQL availability and migration execution were not available during this audit.
+The database must contain migrations `001_initial.sql`, `002_seed.sql`, `003_financial_api.sql`, and `004_identity_integrations.sql`. The submission pass used Docker PostgreSQL and `fincore_ci_submission_20261130` only.

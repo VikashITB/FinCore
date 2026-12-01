@@ -10,20 +10,18 @@ The application server uses `PgStore` by default. The in-memory `Store` is selec
 
 ## Audit evidence executed in this checkout
 
-- API: 12 existing unit/risk-route tests passed. Four legacy PostgreSQL tests and seven new Phase 1 PostgreSQL acceptance tests were explicitly skipped because no isolated `FINCORE_TEST_DATABASE_URL` was available.
-- API TypeScript build: passed.
-- Next.js production build: passed.
-- Playwright login/validation and mobile responsive journeys: 2 passed; screenshots captured at `docs/evidence/screenshots/login.png` and `login-mobile.png`.
-- Frontend TypeScript checking: passed as part of the Next.js build.
-- Frontend ESLint: passed with `npm.cmd run lint -w apps/web`.
-- Financial calculations: 2 pytest tests passed.
-- FastAPI risk service: 3 pytest tests passed, including a valid authorized service request and missing/invalid internal-secret rejection.
-- `docker compose config`: passed.
-- Docker runtime: blocked; the Docker daemon was unavailable (`permission denied while trying to connect to the Docker API`).
+- Final API/PostgreSQL suite: 26 passed, 0 skipped against isolated `fincore_ci_submission_20261130`.
+- API TypeScript build and Next.js production build passed.
+- Playwright: 4 passed.
+- Frontend ESLint passed.
+- Python: 7 passed (4 calculations, 3 risk).
+- Docker Compose config passed; Postgres, API and risk API are healthy and Redis is running.
+- Migration 004 was applied additively to the Docker development database after a verified custom-format backup.
+- Customer and operations demo login passed; live Alice-to-Bob transfer returned completed.
 
-## Important implementation gaps
+## Important current limitations
 
-Refresh-token rotation/revocation, persistent sessions, real MFA, password recovery, durable webhook/provider events, background jobs, reconciliation, most operations workflows, rate limiting, production deployment/HTTPS, and executable incident simulations are not implemented or verified. Phase 1 financial API routes and an isolated PostgreSQL acceptance suite now exist, but the suite remains unexecuted until `FINCORE_TEST_DATABASE_URL` is configured. A local encrypted backup and isolated restore drill is documented in [RESTORE_DRILL_2026-11-30.md](evidence/RESTORE_DRILL_2026-11-30.md).
+Real MFA provider delivery, real provider/email/SMS integrations, hosted CI approval/rollback, cloud deployment/HTTPS, ARM64 runtime and cloud recovery are external blockers. The in-repository local and isolated verification is complete for the implemented scope.
 
 See [ASSESSMENT_MATRIX.md](assessments/ASSESSMENT_MATRIX.md) for the assessment-by-assessment disposition and [DEMO_SCRIPT.md](evidence/DEMO_SCRIPT.md) for the safe walkthrough.
 

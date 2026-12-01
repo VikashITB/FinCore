@@ -22,7 +22,7 @@ MFA is a synthetic/local adapter only: it does not call an external authenticato
 
 ## Evidence
 
-`apps/api/src/app.test.ts` has 7 passing tests covering valid login, incorrect password, unknown user, bcrypt-hash storage, hash non-disclosure, registration/password-change hashing, and the existing insufficient-funds flow. PostgreSQL integration login uses the hashed seed data when a live database is configured, but the 4 integration tests were skipped in this environment.
+`apps/api/src/app.test.ts` has 7 passing tests covering login, password hashing/change, response redaction and insufficient-funds behavior. The isolated 26-test PostgreSQL/API suite passed. Migration 004 was applied additively after backup to the Docker development database; customer and operations demo logins now pass.
 
 ## Not complete
 
